@@ -154,7 +154,12 @@ TOOL_DEFINITIONS: list[Tool] = [
 # 3. Values are the handler functions defined earlier in this file
 #    (e.g., handle_create_task)
 # 4. There are 4 tools: task.create, task.list, task.status, task.cancel
-TOOL_REGISTRY: dict = {}
+TOOL_REGISTRY: dict = {
+    "task.create": handle_create_task,
+    "task.list": handle_list_tasks,
+    "task.status": handle_get_status,
+    "task.cancel": handle_cancel_task,
+}
 
 
 def route_tool_call(tool_name: str, arguments: dict, db: Session) -> dict:
@@ -171,10 +176,14 @@ def route_tool_call(tool_name: str, arguments: dict, db: Session) -> dict:
     #
     # Hints:
     # 1. Look up tool_name in TOOL_REGISTRY using dict.get()
+    handler = TOOL_REGISTRY.get(tool_name)
     # 2. If not found, return {"error": f"Unknown tool: {tool_name}"}
+    if handler is None:
+        return {"error": f"Unknown tool: {tool_name}"}
     # 3. If found, call the handler with db and **arguments
-    # 4. Return the handler's result
-    return {"error": "Not implemented"}
+    # 4. Return the handler's result]
+    return handler(db, **arguments) # **arguments 是 Python 的 keyword unpacking，把 dict 展開成具名參數。
+    # return {"error": "Not implemented"}
 
 
 # ===================================================================
@@ -194,6 +203,8 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
     """Async wrapper — runs the sync handler in a thread to avoid blocking the event loop."""
     db = SessionLocal()
     try:
+        # asyncio.to_thread — 把「一個同步函式」丟到 thread 執行
+        # to_thread 解決的問題不是「並行」，而是「不要 block」。
         result = await asyncio.to_thread(route_tool_call, name, arguments or {}, db)
     finally:
         db.close()

@@ -27,7 +27,7 @@ def get_time_bucket(scheduled_at: datetime) -> str:
     # 1. Format the datetime into a string that represents an hourly bucket
     # 2. Use strftime with a format like "%Y%m%d%H" (e.g., "2025030114")
     # 3. This bucket string becomes the partition key in the jobs table
-    return "0000000000"
+    return scheduled_at.strftime("%Y%m%d%H")
 
 
 def find_due_jobs(current_time: datetime, db: Session) -> list[Job]:
@@ -44,10 +44,19 @@ def find_due_jobs(current_time: datetime, db: Session) -> list[Job]:
     #
     # Hints:
     # 1. Compute the current time bucket using get_time_bucket()
+    current_bucket = get_time_bucket(current_time)
     # 2. Query Job where time_bucket matches AND scheduled_at <= current_time
+    due_jobs = (
+        db.query(Job)
+        .filter(Job.time_bucket == current_bucket)
+        .filter(Job.scheduled_at <= current_time) # 真正到期的任務
+        .filter(Job.status == "pending")
+        .all()
+    )
     # 3. Only include jobs with status == "pending"
     # 4. Return the list of matching Job objects
-    return []
+
+    return due_jobs
 
 
 def watcher_loop(interval: int = 10):
@@ -58,12 +67,12 @@ def watcher_loop(interval: int = 10):
             now = _utcnow()
             due_jobs = find_due_jobs(now, db)
             for job in due_jobs:
-                job.status = "queued"
+                job.status = "queued" # 標記為已加入隊列，避免重複加入
                 db.commit()
                 job_queue.put(job.id)
         finally:
             db.close()
-        time.sleep(interval)
+        time.sleep(interval) # 每隔 interval 秒掃描一次 DB
 
 
 def worker_loop():

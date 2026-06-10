@@ -24,6 +24,9 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
+```
+uv pip install --system-certs -r requirements.txt 
+```
 
 You also need **Node.js** for `npx` (used by the MCP inspector for verification).
 
@@ -41,6 +44,11 @@ The prototype is a real MCP stdio server. Verify with the MCP inspector (no Clau
 ```bash
 npx @modelcontextprotocol/inspector python -m app.mcp_server
 ```
+
+```
+npx @modelcontextprotocol/inspector .venv/bin/python -m app.mcp_server
+```
+
 
 This opens a browser GUI — see `PROMPT.md` Verification section for the full test flow. Once the inspector tests pass, you can optionally connect to Claude Desktop / Claude Code (instructions also in `PROMPT.md`).
 
