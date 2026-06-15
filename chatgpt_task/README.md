@@ -25,6 +25,9 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 ```
+
+ # 啟動虛擬環境 (已經有 .venv)
+ source .venv/bin/activate
 uv pip install --system-certs -r requirements.txt 
 ```
 
